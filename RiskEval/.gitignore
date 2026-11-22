@@ -15,7 +15,7 @@ build/
 .pytest_cache/
 .coverage
 htmlcov/
-
+**/.pytest_cache/
 # Jupyter
 .ipynb_checkpoints/
 
@@ -38,6 +38,3 @@ desktop.ini
 
 # Fichiers temporaires
 *.tmp
-
-
-.pytest_cache/
