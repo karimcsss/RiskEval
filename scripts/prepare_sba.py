@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
-# --- Variables conservees pour le modele (connues AU MOMENT de l'approbation) ---
+# --- Variables conservees dans le jeu prepare --- (connues AU MOMENT de l'approbation) ---
 # Attention : TermInMonths et BankState sont conservées pour l'analyse des fuites.
 # Elles ne doivent PAS être utilisées comme variables explicatives.
 VARIABLES_CONSERVEES = [
@@ -96,7 +96,7 @@ def preparer(df):
 
     colonnes = (
         ["defaut", "date_approbation", "annee_approbation", "id_emprunteur", "id_banque"]
-        + VARIABLES_MODELE
+        + VARIABLES_CONSERVEES
         + ["ratio_garanti", "est_franchise", "naics2"]
     )
     return df[colonnes].reset_index(drop=True)
