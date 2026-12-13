@@ -65,6 +65,7 @@ Sur 1 236 084 prêts bruts, 1 037 061 ont une issue connue : remboursé (`P I F`
 | `notebooks/01_exploration.ipynb` | Données, cible, découpage temporel, censure |
 | `notebooks/02_fuites.ipynb` | Recherche de fuites |
 | `notebooks/03_modeles.ipynb` | Modèles, évaluations, bootstrap |
+| `notebooks/04_verification_banque.ipynb` | Test de l'identifiant du prêteur |
 | `scripts/prepare_sba.py` | Préparation des données |
 | `src/riskeval/` | Bibliothèque (seules les métriques de classification sont écrites) |
 | `tests/` | Tests des métriques |
