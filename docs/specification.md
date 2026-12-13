@@ -3,6 +3,8 @@
 > **Votre modèle généralise-t-il vraiment ?**
 > Une bibliothèque Python de diagnostic statistique de l'évaluation des modèles de machine learning, appliquée au risque de crédit.
 
+*Ce document décrit la bibliothèque visée. L'état actuel du projet est présenté dans le README. La version 1 (notebooks) utilise une cible provisoire qui exclut les prêts en cours.*
+
 ---
 
 ## 1. Objectif
@@ -49,7 +51,7 @@ De plus, si les observations d'un même groupe sont corrélées, les intervalles
 
 ## 3. Fonctionnalités
 
-La bibliothèque est organisée en six modules.
+La bibliothèque est organisée en sept modules.
 
 ### 3.1 `validation` — Diagnostic de la méthode d'évaluation
 
@@ -177,6 +179,7 @@ Ces colonnes ne sont connues qu'après la décision d'octroi. Elles sont retiré
 | `FirstDisbursementDate` | Son absence révèle une annulation ; connue après l'approbation |
 | `SoldSecMrktInd` | La revente sur le marché secondaire a lieu après l'octroi |
 | `BankName` et colonnes de la banque | Décrivent la banque **actuelle** du prêt, pas forcément la banque d'origine |
+| `TermInMonths` | Semble modifiée après le défaut (voir `notebooks/02_fuites.ipynb`) |
 | `AsOfDate` | Constante |
 
 Les noms et adresses des emprunteurs sont retirés après la construction des identifiants de groupe (protection des personnes physiques).
@@ -185,12 +188,14 @@ Les noms et adresses des emprunteurs sont retirés après la construction des id
 
 | Groupe | Construction | Intérêt |
 |---|---|---|
-| **Emprunteur** | Nom + code postal normalisés, puis hachés | Environ 30 % des prêts appartiennent à des emprunteurs ayant plusieurs prêts |
-| **Prêteur** | `LocationID` (identifiant SBA du prêteur) | Généralisation à des prêteurs non vus |
+| **Emprunteur** | Nom, rue et code postal normalisés, puis numérotés | Généralisation à des emprunteurs non vus |
+| **Détenteur actuel** | `BankName` (banque à laquelle le prêt est attribué aujourd'hui) | Analyse de sensibilité ; le prêteur d'origine n'est pas identifié |
 | **Temps** | `ApprovalFY` | Généralisation à des périodes non vues |
 | **Géographie / secteur** | `ProjectState`, code NAICS à 2 chiffres | Analyse par sous-groupe |
 
 ### 4.7 Un choc temporel réel : la crise de 2008
+
+Calculs préliminaires par exercice fiscal ; les notebooks utilisent l'année civile.
 
 Taux de passage en perte selon l'année d'approbation (statuts bruts) :
 
@@ -230,6 +235,8 @@ Simuler un modèle construit avant la crise et testé sur les prêts de 2006–2
 - **Version avec fuite temporelle** : entraînement sur des prêts dont le résultat n'était pas encore connu.
 
 *Question* : de combien la performance chute-t-elle face à un changement d'environnement, et la fuite temporelle masque-t-elle cette chute ?
+
+*Prérequis* : avec un horizon de 60 mois, peu de prêts des fichiers actuels ont un résultat connu avant 2006. Le fichier FY1991–FY1999 sera probablement nécessaire.
 
 ### Expérience 3 — Comparaison de modèles
 
@@ -295,3 +302,4 @@ Uniquement des outils libres et gratuits.
 | **Validation temporelle** | Entraînement sur le passé, test sur le futur |
 | **Horizon fixe** | Fenêtre de temps identique pour tous les prêts pour observer le défaut |
 | **Censure** | Situation où le résultat final n'est pas encore connu (prêt en cours) |
+
