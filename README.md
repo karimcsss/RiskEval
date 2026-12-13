@@ -121,4 +121,4 @@ pytest
 
 ---
 
-Développé avec l'aide d'outils d'IA.
+*Développé avec l'aide d'outils d'IA.*
