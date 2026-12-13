@@ -274,16 +274,7 @@ Uniquement des outils libres et gratuits.
 
 ---
 
-## 9. Points à valider avec l'encadrant
-
-- Horizon de la cible (60 mois) et traitement des prêts en cours.
-- Méthodes prioritaires pour la première version : bootstrap par groupes et comparaison des stratégies de validation.
-- Choix des tests statistiques pour la comparaison de modèles.
-- Périmètre final du rapport.
-
----
-
-## 10. Résultats attendus
+## 9. Résultats attendus
 
 - Une bibliothèque Python installable, documentée et testée.
 - Des expériences reproductibles sur le cas SBA et sur données simulées.
