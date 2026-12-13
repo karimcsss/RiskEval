@@ -4,41 +4,48 @@ Projet de fin d'année (L3 Mathématiques Appliquées, Faculté des Sciences de 
 
 RiskEval vise à devenir une bibliothèque Python qui vérifie si la performance annoncée d'un modèle de risque de crédit est fiable, ou si elle dépend surtout de la façon dont elle est mesurée.
 
-> **In short:** on 1 million US small business loans, the measured AUC of a credit risk model drops from 0.741 (random cross-validation) to 0.587 (future loans). Confidence intervals that account for lenders are 5 to 7 times wider than naive ones.
+> **In short:** on 1 million US small business loans, the AUC of a gradient boosting model drops from 0.720 (random cross-validation) to 0.587 (future loans). Confidence intervals clustered by current loan holder are 4 to 5 times wider than intervals clustered by borrower.
 
 ## Résultat principal
 
-Une banque veut prédire, **le jour où elle accorde un prêt**, s'il sera remboursé. Le score mesuré change beaucoup selon la méthode d'évaluation.
+Une banque veut prédire, **le jour où elle accorde un prêt**, s'il sera remboursé. Un bon score mesuré sur le passé ne garantit pas un bon score sur les nouveaux prêts.
 
 | Évaluation (AUC) | Régression logistique | Gradient boosting |
 |---|---|---|
-| A. Validation croisée classique (mélange aléatoire) | 0,663 | 0,741 |
-| B. Validation par banque (banques jamais vues) | 0,598 | 0,636 |
+| A. Validation croisée classique (mélange aléatoire) | 0,646 | 0,720 |
+| B. Groupée par détenteur actuel du prêt | 0,622 | 0,682 |
+| E. Groupée par emprunteur | 0,646 | 0,720 |
 | C. Prêts futurs (2010-2019) | **0,524** | **0,587** |
 
-Sur les prêts futurs, les modèles surestiment aussi fortement le risque : 26,4 % (logistique) et 23,6 % (boosting) de défauts prédits, contre 7,9 % observés. La cause de la chute n'est pas encore isolée.
+- La baisse la plus forte apparaît sur les prêts futurs.
+- Le groupement par emprunteur n'a pas d'effet visible.
+- Sur les prêts futurs, les modèles prédisent 28,2 % (logistique) et 25,8 % (boosting) de défauts, contre 7,9 % observés.
 
-## Incertitude : les prêts ne sont pas indépendants
+La cause de la chute temporelle n'est pas encore isolée.
+
+## Incertitude : le choix du groupe compte
 
 Intervalles de confiance à 95 % sur les prêts futurs (bootstrap, 200 tirages) :
 
-| AUC | Tirage prêt par prêt | Tirage banque par banque |
-|---|---|---|
-| Logistique | [0,521 ; 0,527] | [0,502 ; 0,546] |
-| Boosting | [0,584 ; 0,590] | [0,572 ; 0,602] |
-| Écart (boosting - logistique) | [0,060 ; 0,065] | [0,047 ; 0,081] |
+| AUC | Par prêt | Par emprunteur | Par détenteur actuel |
+|---|---|---|---|
+| Logistique | [0,521 ; 0,527] | [0,520 ; 0,527] | [0,506 ; 0,540] |
+| Boosting | [0,584 ; 0,590] | [0,584 ; 0,590] | [0,572 ; 0,600] |
+| Écart (boosting - logistique) | [0,060 ; 0,067] | [0,060 ; 0,067] | [0,050 ; 0,080] |
 
-Tirer les prêts un par un donne probablement une fausse impression de précision. L'avantage du boosting reste positif dans les deux cas.
+L'avantage du boosting reste positif dans les trois cas. Le détenteur actuel n'étant pas forcément la banque d'origine, la dernière colonne est une analyse de sensibilité.
 
-## Une fuite de données détectée
+## Deux variables problématiques
 
-La durée du prêt (`TermInMonths`) semble modifiée après le défaut :
+**La durée du prêt (`TermInMonths`)** semble modifiée après le défaut :
 
 - 82,0 % des prêts remboursés ont une durée multiple de 12 mois, contre 8,9 % des défauts ;
 - utilisée seule, elle atteint une AUC de 0,780 ;
 - aucune des 15 autres variables testées ne dépasse 0,638.
 
-Elle est donc exclue des modèles. Les données montrent l'anomalie, mais pas la manière dont le champ est rempli.
+**L'état de la banque (`BankState`)** décrit très probablement la banque à laquelle le prêt est attribué aujourd'hui. Le dictionnaire SBA définit la banque ainsi.
+
+Les deux variables sont exclues des modèles. Retirer `BankState` a nettement réduit l'écart entre les évaluations A et B (de 0,065 à 0,024 pour la régression logistique).
 
 ## Données
 
@@ -57,7 +64,7 @@ Sur 1 236 084 prêts bruts, 1 037 061 ont une issue connue : remboursé (`P I F`
 |---|---|
 | `notebooks/01_exploration.ipynb` | Données, cible, découpage temporel, censure |
 | `notebooks/02_fuites.ipynb` | Recherche de fuites |
-| `notebooks/03_modeles.ipynb` | Modèles, trois évaluations, bootstrap |
+| `notebooks/03_modeles.ipynb` | Modèles, évaluations, bootstrap |
 | `scripts/prepare_sba.py` | Préparation des données |
 | `src/riskeval/` | Bibliothèque (seules les métriques de classification sont écrites) |
 | `tests/` | Tests des métriques |
@@ -93,9 +100,10 @@ pytest
 ## Limites
 
 - La cible est **provisoire** : les prêts en cours sont écartés, ce qui introduit un biais, surtout pour les années récentes (25,8 % de prêts en cours en 2019).
-- Les colonnes liées à la banque, comme `BankState`, décrivent peut-être la banque actuelle du prêt et non celle d'origine.
+- La banque d'origine n'est pas identifiée dans les données utilisées.
+- L'identifiant de l'emprunteur est approximatif (nom et adresse).
 - Le test de fuite examine les variables une par une.
-- Le bootstrap ne mesure que l'incertitude liée au test : les modèles restent fixes. La dépendance par emprunteur ou par année n'est pas traitée.
+- Le bootstrap ne mesure que l'incertitude liée au test : les modèles restent fixes.
 - La couverture réelle des intervalles n'a pas encore été vérifiée par simulation.
 
 ## Prochaines étapes
@@ -113,6 +121,7 @@ pytest
 | **Variable** | Information sur un prêt utilisée par le modèle (montant, secteur…) |
 | **Entraînement / test** | Données pour apprendre, puis données nouvelles pour vérifier |
 | **Validation croisée** | Découpage en plusieurs parts, chacune servant de test à son tour |
+| **Validation groupée** | Tous les prêts d'un même groupe restent du même côté du découpage |
 | **AUC** | Capacité à classer les risques : 0,5 correspond au hasard, 1 à un classement parfait |
 | **Fuite de données** | Information indisponible au moment réel de la décision |
 | **Censure** | L'issue finale n'est pas encore connue (prêt en cours) |
