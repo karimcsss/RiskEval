@@ -18,7 +18,9 @@ from pathlib import Path
 import pandas as pd
 
 # --- Variables conservees pour le modele (connues AU MOMENT de l'approbation) ---
-VARIABLES_MODELE = [
+# Attention : TermInMonths et BankState sont conservées pour l'analyse des fuites.
+# Elles ne doivent PAS être utilisées comme variables explicatives.
+VARIABLES_CONSERVEES = [
     "GrossApproval",            # montant du pret
     "SBAGuaranteedApproval",    # part garantie par la SBA
     "TermInMonths",             # duree
