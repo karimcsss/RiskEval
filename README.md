@@ -1,134 +1,134 @@
-# RiskEval : votre modèle généralise-t-il vraiment ?
-
-Projet de fin d'année (L3 Mathématiques Appliquées, Faculté des Sciences de Tunis).
-
-RiskEval vise à devenir une bibliothèque Python qui vérifie si la performance annoncée d'un modèle de risque de crédit est fiable, ou si elle dépend surtout de la façon dont elle est mesurée.
-
-> **In short:** on 1 million US small business loans, the AUC of a gradient boosting model drops from 0.720 (random cross-validation) to 0.587 (future loans). Confidence intervals clustered by current loan holder are 4 to 5 times wider than intervals clustered by borrower.
-
-## Résultat principal
-
-Une banque veut prédire, **le jour où elle accorde un prêt**, s'il sera remboursé. Un bon score mesuré sur le passé ne garantit pas un bon score sur les nouveaux prêts.
-
-| Évaluation (AUC) | Régression logistique | Gradient boosting |
+# RiskEval: does your model really generalise?
+ 
+End-of-year project (third-year Applied Mathematics, Faculty of Sciences of Tunis). Work in progress.
+ 
+RiskEval asks whether a model's reported performance is reliable, or whether it mostly depends on how it was measured. Credit risk is its first case study. The goal is a Python library for this kind of evaluation.
+ 
+> **In short:** on US small business loans, the AUC of a gradient boosting model is 0.720 under random cross-validation (1999-2009 loans) and 0.587 on future loans (2010-2019). Confidence intervals clustered by current loan holder are about 4 to 6 times wider than intervals clustered by borrower.
+ 
+## Main result
+ 
+A bank wants to predict, **on the day it grants a loan**, whether it will be repaid. A good score measured on past data does not guarantee a good score on new loans.
+ 
+| Evaluation (AUC) | Logistic regression | Gradient boosting |
 |---|---|---|
-| A. Validation croisée classique (mélange aléatoire) | 0,646 | 0,720 |
-| B. Groupée par détenteur actuel du prêt | 0,622 | 0,682 |
-| E. Groupée par emprunteur | 0,646 | 0,720 |
-| C. Prêts futurs (2010-2019) | **0,524** | **0,587** |
-
-- La baisse la plus forte apparaît sur les prêts futurs.
-- Le groupement par emprunteur n'a pas d'effet visible.
-- Sur les prêts futurs, les modèles prédisent 28,2 % (logistique) et 25,8 % (boosting) de défauts, contre 7,9 % observés.
-
-La cause de la chute temporelle n'est pas encore isolée.
-
-## Incertitude : le choix du groupe compte
-
-Intervalles de confiance à 95 % sur les prêts futurs (bootstrap, 200 tirages) :
-
-| AUC | Par prêt | Par emprunteur | Par détenteur actuel |
+| A. Standard cross-validation (random shuffle) | 0.646 | 0.720 |
+| B. Grouped by current loan holder | 0.622 | 0.682 |
+| E. Grouped by borrower | 0.646 | 0.720 |
+| C. Future loans (2010-2019) | **0.524** | **0.587** |
+ 
+- The largest drop appears on future loans.
+- Grouping by borrower has no visible effect.
+- On future loans, the models predict 28.2% (logistic) and 25.8% (boosting) defaults, against 7.9% observed.
+ 
+The cause of the temporal drop has not been isolated yet.
+ 
+## Uncertainty: the choice of cluster matters
+ 
+95% confidence intervals on future loans (bootstrap, 200 resamples):
+ 
+| AUC | By loan | By borrower | By current holder |
 |---|---|---|---|
-| Logistique | [0,521 ; 0,527] | [0,520 ; 0,527] | [0,506 ; 0,540] |
-| Boosting | [0,584 ; 0,590] | [0,584 ; 0,590] | [0,572 ; 0,600] |
-| Écart (boosting - logistique) | [0,060 ; 0,067] | [0,060 ; 0,067] | [0,050 ; 0,080] |
-
-L'avantage du boosting reste positif dans les trois cas. Le détenteur actuel n'étant pas forcément la banque d'origine, la dernière colonne est une analyse de sensibilité.
-
-## Deux variables problématiques
-
-**La durée du prêt (`TermInMonths`)** semble modifiée après le défaut :
-
-- 82,0 % des prêts remboursés ont une durée multiple de 12 mois, contre 8,9 % des défauts ;
-- utilisée seule, elle atteint une AUC de 0,780 ;
-- aucune des 15 autres variables testées ne dépasse 0,638.
-
-**L'état de la banque (`BankState`)** décrit très probablement la banque à laquelle le prêt est attribué aujourd'hui. Le dictionnaire SBA définit la banque ainsi.
-
-Les deux variables sont exclues des modèles. Retirer `BankState` a nettement réduit l'écart entre les évaluations A et B (de 0,065 à 0,024 pour la régression logistique).
-
-## Données
-
-Prêts aux petites entreprises garantis par le programme **7(a)** de la Small Business Administration (États-Unis), publiés sur [data.sba.gov](https://data.sba.gov) (jeu « 7(a) & 504 FOIA », domaine public).
-
-| | Entraînement (1999-2009) | Test (2010-2019) |
+| Logistic | [0.521, 0.527] | [0.520, 0.527] | [0.506, 0.540] |
+| Boosting | [0.584, 0.590] | [0.584, 0.590] | [0.572, 0.600] |
+| Difference (boosting - logistic) | [0.060, 0.067] | [0.060, 0.067] | [0.050, 0.080] |
+ 
+The advantage of boosting stays positive in all three cases. The current holder is not necessarily the originating bank, so the last column is a sensitivity analysis.
+ 
+## Two problematic variables
+ 
+**Loan term (`TermInMonths`)** appears to be modified after default:
+ 
+- 82.0% of repaid loans have a term that is a multiple of 12 months, against 8.9% of defaults;
+- used alone, it reaches an AUC of 0.780;
+- none of the 15 other variables tested exceeds 0.638.
+ 
+**Bank state (`BankState`)** very likely describes the bank the loan is assigned to today. The SBA data dictionary defines the bank this way.
+ 
+Both variables are excluded from the models. Removing `BankState` clearly reduced the gap between evaluations A and B (from 0.065 to 0.024 for logistic regression).
+ 
+## Data
+ 
+Small business loans guaranteed by the US Small Business Administration **7(a)** programme, published on [data.sba.gov](https://data.sba.gov) ("7(a) & 504 FOIA" dataset, public domain).
+ 
+| | Training (1999-2009) | Test (2010-2019) |
 |---|---|---|
-| Nombre de prêts | 615 140 | 421 921 |
-| Taux de défaut | 23,6 % | 7,9 % |
-
-Sur 1 236 084 prêts bruts, 1 037 061 ont une issue connue : remboursé (`P I F`) ou passé en perte (`CHGOFF`). Les données ne sont pas incluses dans le dépôt.
-
-## Organisation
-
-| Chemin | Contenu |
+| Number of loans | 615,140 | 421,921 |
+| Default rate | 23.6% | 7.9% |
+ 
+Of 1,236,084 raw loans, 1,037,061 have a known outcome: paid in full (`P I F`) or charged off (`CHGOFF`). The data is not included in the repository.
+ 
+## Repository layout
+ 
+| Path | Content |
 |---|---|
-| `notebooks/01_exploration.ipynb` | Données, cible, découpage temporel, censure |
-| `notebooks/02_fuites.ipynb` | Recherche de fuites |
-| `notebooks/03_modeles.ipynb` | Modèles, évaluations, bootstrap |
-| `notebooks/04_verification_banque.ipynb` | Test de l'identifiant du prêteur |
-| `scripts/prepare_sba.py` | Préparation des données |
-| `src/riskeval/` | Bibliothèque (seules les métriques de classification sont écrites) |
-| `tests/` | Tests des métriques |
-| `docs/specification.md` | Spécification du projet |
-
-## Reproduire les résultats
-
-1. Installer les dépendances :
-
+| `notebooks/01_exploration.ipynb` | Data, target, temporal split, censoring |
+| `notebooks/02_fuites.ipynb` | Leakage search |
+| `notebooks/03_modeles.ipynb` | Models, evaluations, bootstrap |
+| `notebooks/04_verification_banque.ipynb` | Lender identifier check |
+| `scripts/prepare_sba.py` | Data preparation |
+| `src/riskeval/` | Library (only the classification metrics are written so far) |
+| `tests/` | Metric tests |
+| `docs/specification.md` | Project specification |
+ 
+Notebooks and specification are written in French.
+ 
+## Reproducing the results
+ 
+1. Install the dependencies:
+ 
    ```bash
    pip install -r requirements.txt jupyter
    ```
-
-2. Télécharger les fichiers `FOIA_7a_FY*.csv` dans un dossier `Desktop/DATASETS` de votre répertoire utilisateur.
-
-3. Préparer les données :
-
+ 
+2. Download the `FOIA_7a_FY*.csv` files into a `Desktop/DATASETS` folder in your home directory.
+ 
+3. Prepare the data:
+ 
    ```bash
-   python scripts/prepare_sba.py --dossier <chemin vers DATASETS>
+   python scripts/prepare_sba.py --dossier <path to DATASETS>
    ```
-
-4. Créer `statuts.csv.gz` avec le script de la section 7 du notebook 01, en adaptant le chemin.
-
-5. Exécuter les notebooks dans l'ordre.
-
-Pour lancer les tests :
-
+ 
+4. Create `statuts.csv.gz` with the script in section 7 of notebook 01, adapting the path.
+ 
+5. Run the notebooks in order.
+ 
+To run the tests:
+ 
 ```bash
 pip install -e ".[dev]"
 pytest
 ```
-
-## Limites
-
-- La cible est **provisoire** : les prêts en cours sont écartés, ce qui introduit un biais, surtout pour les années récentes (25,8 % de prêts en cours en 2019).
-- La banque d'origine n'est pas identifiée dans les données utilisées.
-- L'identifiant de l'emprunteur est approximatif (nom et adresse).
-- Le test de fuite examine les variables une par une.
-- Le bootstrap ne mesure que l'incertitude liée au test : les modèles restent fixes.
-- La couverture réelle des intervalles n'a pas encore été vérifiée par simulation.
-
-## Prochaines étapes
-
-1. Passer à une cible à horizon fixe (défaut dans les 60 mois).
-2. Étudier la calibration et la période 2010-2014, où la censure est faible.
-3. Transformer le bootstrap par groupes en fonction réutilisable et testée.
-4. Vérifier la couverture des intervalles par simulation.
-
-## Glossaire
-
-| Terme | Explication |
+ 
+## Limitations
+ 
+- The target is **provisional**: ongoing loans are discarded, which introduces bias, especially for recent years (25.8% of loans still ongoing in 2019).
+- The originating bank is not identified in the data used.
+- The borrower identifier is approximate (name and address).
+- The leakage test examines variables one at a time.
+- The bootstrap only measures test-set uncertainty: the models stay fixed.
+- The actual coverage of the intervals has not yet been checked by simulation.
+ 
+## Next steps
+ 
+1. Move to a fixed-horizon target (default within 60 months).
+2. Study calibration and the 2010-2014 period, where censoring is low.
+3. Turn the clustered bootstrap into a reusable, tested function.
+4. Check interval coverage by simulation.
+ 
+## Glossary
+ 
+| Term | Meaning |
 |---|---|
-| **Défaut** | L'emprunteur ne rembourse pas et le prêteur constate une perte |
-| **Variable** | Information sur un prêt utilisée par le modèle (montant, secteur…) |
-| **Entraînement / test** | Données pour apprendre, puis données nouvelles pour vérifier |
-| **Validation croisée** | Découpage en plusieurs parts, chacune servant de test à son tour |
-| **Validation groupée** | Tous les prêts d'un même groupe restent du même côté du découpage |
-| **AUC** | Capacité à classer les risques : 0,5 correspond au hasard, 1 à un classement parfait |
-| **Fuite de données** | Information indisponible au moment réel de la décision |
-| **Censure** | L'issue finale n'est pas encore connue (prêt en cours) |
-| **Bootstrap** | Rééchantillonnage répété pour mesurer l'incertitude |
-| **Intervalle de confiance** | Plage de valeurs reflétant l'incertitude d'une estimation |
-
+| **Default** | The borrower does not repay and the lender records a loss |
+| **Variable** | A piece of information about a loan used by the model (amount, sector…) |
+| **Training / test** | Data used to learn, then new data used to check |
+| **Cross-validation** | Splitting data into several parts, each used once as the test set |
+| **Grouped validation** | All loans of a group stay on the same side of the split |
+| **AUC** | Ability to rank risks: 0.5 is chance, 1 is a perfect ranking |
+| **Data leakage** | Information not available at the actual time of the decision |
+| **Censoring** | The final outcome is not yet known (ongoing loan) |
+| **Bootstrap** | Repeated resampling to measure uncertainty |
+| **Confidence interval** | Range of values reflecting the uncertainty of an estimate |
+ 
 ---
-
-*Développé avec l'aide d'outils d'IA.*
